@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教員用管理画面 | 梅光学院 オープンスクール</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="assets/css/responsive.css">
+</head>
+<body>
+
+<!-- ===== LOGIN OVERLAY (Phase 6-1) ===== -->
+<div id="login-overlay" class="login-overlay">
+  <div class="login-modal">
+    <img src="assets/img/emblem.png" alt="梅光学院エンブレム" class="login-logo">
+    <h1 class="login-title">梅光学院<br>オープンスクール管理画面</h1>
+    <span class="login-badge">🔒 教員専用ページ</span>
+    <div class="login-body">
+      <div class="form-group">
+        <label class="form-label" for="login-password">パスワード</label>
+        <input type="password" id="login-password" class="form-input login-input"
+               placeholder="パスワードを入力" autocomplete="current-password">
+      </div>
+      <div id="login-error" class="login-error" style="display:none"></div>
+      <button id="login-btn" class="btn btn-primary login-submit-btn">ログイン</button>
+    </div>
+    <p class="login-footer-note">
+      ※ このページはHTTPS環境でのみ正常に動作します。<br>
+      ※ 個人情報（氏名・住所等）はこの端末には保存されません。
+    </p>
+  </div>
+</div>
+
+<div class="dashboard-wrapper">
+
+  <!-- HEADER -->
+  <header class="dashboard-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <img src="assets/img/emblem.png" alt="梅光学院" class="header-logo">
+        <div class="header-title">
+          <span class="header-school">梅光学院中学校・高等学校</span>
+          <span class="header-subtitle">オープンスクール 教員用管理画面</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="header-badge" id="header-role-badge">🔒 教員専用</span>
+        <a href="index.html" class="btn btn-secondary btn-sm">生徒用ページ</a>
+        <button class="btn btn-secondary btn-sm btn-print" onclick="window.print()">印刷</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main" id="main-content" style="display:none">
+
+    <!-- 閲覧専用の案内（閲覧用パスワードで入った場合のみ表示）-->
+    <div class="view-only-notice staff-only">
+      👀 <strong>閲覧専用</strong>でログインしています。データの表示のみ可能で、CSVの読み込み・設定の変更・公開・データのリセットはできません。表示されるデータは、管理者が最後に公開した時点のものです。
+    </div>
+
+    <!-- Security notice -->
+    <div class="security-notice">
+      ⚠️ <strong>ご注意：</strong>このページはJavaScriptによる簡易認証です。個人情報（氏名・住所・電話・メール）はこの画面には表示されず、ブレンドの管理画面が唯一の正式な管理場所です。教員用URLは口頭・メール等で限定的に共有してください。
+    </div>
+
+    <!-- 表示年度の切り替え -->
+    <div id="year-switch" class="year-switch"></div>
+
+    <!-- Section 1: Progress Cards -->
+    <section>
+      <div class="section-header">
+        <h2 class="section-title" id="summary-title">申込状況サマリー</h2>
+        <button class="btn btn-ghost btn-sm" onclick="renderProgressCards()">🔄 更新</button>
+      </div>
+      <div id="new-visitor-summary"></div>
+      <div class="progress-grid" id="progress-grid"></div>
+      <div id="music-summary"></div>
+    </section>
+
+    <!-- Section 2: CSV Upload -->
+    <section class="upload-panel card admin-only" style="margin-bottom:var(--space-6)">
+      <div class="section-header">
+        <h2 class="section-title">📂 データ管理（CSVアップロード）</h2>
+      </div>
+      <p style="font-size:var(--text-sm);color:var(--color-gray-500);margin-bottom:var(--space-6)">
+        ブレンドの管理画面からCSVをダウンロードし、各イベントのスロットにアップロードしてください。個人情報はこの端末のブラウザには保存されません。
+      </p>
+
+      <div id="upload-event-groups"></div>
+
+      <!-- 入試データ（教員のみ・公開しない） -->
+      <div class="upload-event-group exam-upload-group">
+        <div class="upload-event-header">
+          <span class="upload-event-date">入試データ（受験者一覧・合格者一覧・過去のオープンスクール）</span>
+          <span class="exam-private-badge">🔒 生徒用ページには表示されません</span>
+        </div>
+        <p class="exam-upload-desc">BLENDの次のCSVを、まとめて選択（またはドラッグ）してください。高校入試・中学入試、ファイルの種類は自動で判定します。あとから一部だけ追加しても構いません。</p>
+        <ul class="exam-upload-list">
+          <li>「〇〇選抜_受験者一覧.csv」（入試区分ごと・すべて）</li>
+          <li>「合格者一覧.csv」（高校入試・中学入試それぞれ）</li>
+          <li>前年度のオープンスクール・説明会・体験会の「〇〇_申込一覧.csv」（来場から受験までの照合に使います。年度の設定がある年度は、その年度の各回の欄にも読み込まれ、表示年度の切り替えで見られます）</li>
+        </ul>
+        <div class="exam-year-select">
+          <label for="exam-os-year">申込一覧（過去のオープンスクール）の実施年度</label>
+          <select id="exam-os-year" class="form-input"></select>
+        </div>
+        <p class="exam-upload-desc">このパソコンに保存するのは <strong>受験番号・プラスシードID・学校名・入試区分・コース・専願/併願・OS参加の有無・合格/入学、申込一覧の学年・来場の有無</strong> のみで、氏名・住所・連絡先は保存しません。<br>「🚀 GitHubに公開」を押すと、このデータを<strong>閲覧用パスワードで暗号化</strong>して共有し、教職員が閲覧用パスワードでログインしたときだけ表示されます（初回は閲覧用パスワードの入力を求めます）。暗号化していない状態では公開されません。</p>
+        <label class="upload-zone exam-upload-zone" id="exam-upload-zone">
+          <input type="file" accept=".csv" multiple>
+          <div class="upload-zone-icon">📋</div>
+          <div class="upload-zone-label">クリックまたはドラッグ&ドロップ（複数ファイル可）</div>
+          <div class="upload-zone-hint">.csvファイル</div>
+        </label>
+        <div id="exam-upload-state" class="exam-upload-state"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Event Detail Tabs -->
+    <section class="event-tab-section">
+      <div id="event-tab-nav" class="tab-nav event-tab-nav-desktop"></div>
+      <select id="event-select-dropdown" class="event-select-dropdown"></select>
+
+      <div class="phase-tab-nav">
+        <button class="phase-tab-btn active" data-phase="before">📊 申込状況</button>
+        <button class="phase-tab-btn" data-phase="after">📝 イベント後分析</button>
+      </div>
+
+      <!-- BEFORE PHASE (dynamically rendered by renderEventPanel) -->
+      <div class="phase-panel" data-phase="before" style="display:block"></div>
+
+      <!-- AFTER PHASE (dynamically rendered) -->
+      <div class="phase-panel" data-phase="after" style="display:none"></div>
+    </section>
+
+    <!-- Section 3.5: 学校別 累計来場者（営業用）-->
+    <section class="school-totals-section">
+      <div class="section-header st-header">
+        <h2 class="section-title" id="school-totals-title">🏫 中学校別 累計来場者数</h2>
+        <div class="st-toggle">
+          <button class="st-toggle-btn active" data-type="jhs" onclick="renderSchoolTotals('jhs')">中学校</button>
+          <button class="st-toggle-btn" data-type="elm" onclick="renderSchoolTotals('elm')">小学校</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="school-totals-body"></div>
+      </div>
+    </section>
+
+    <!-- Section 3.6: 学校マップ -->
+    <section class="school-map-section">
+      <div class="section-header st-header">
+        <div>
+          <h2 class="section-title" id="school-map-title">🗺️ 中学校 浸透度マップ</h2>
+          <p class="section-subtitle" id="school-map-subtitle">中3の生徒数（学校の規模）と、中3の来場者数を学校ごとに比較（全イベント合算）</p>
+        </div>
+        <div class="st-toggle">
+          <button class="map-toggle-btn active" data-type="jhs" onclick="renderSchoolMap('jhs')">中学校</button>
+          <button class="map-toggle-btn" data-type="elm" onclick="renderSchoolMap('elm')">小学校</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="school-map-summary" class="pen-summary"></div>
+        <div id="school-map-legend" class="pen-legend"></div>
+        <div id="school-map-area" class="pen-area"></div>
+        <div id="school-map" class="school-map" data-analysis="1"></div>
+        <div id="school-map-caption" class="map-caption"></div>
+        <div id="school-map-zero" class="zero-list"></div>
+        <div id="school-gap-lists"></div>
+      </div>
+    </section>
+
+    <!-- Section 3.7: 入試の受験者（教員のみ・公開しない）-->
+    <section class="school-map-section">
+      <div class="section-header st-header">
+        <div>
+          <h2 class="section-title">📋 入試結果の分析</h2>
+          <p class="section-subtitle" id="exam-section-subtitle"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div id="exam-section-body"></div>
+      </div>
+    </section>
+
+    <!-- Section 3.8: アクセス状況（管理者のみ）-->
+    <section class="school-map-section admin-only">
+      <div class="section-header st-header">
+        <div>
+          <h2 class="section-title">📈 アクセス状況（管理者のみ）</h2>
+          <p class="section-subtitle">生徒・保護者向けページと教職員（閲覧用）がどれくらい見ているか</p>
+        </div>
+      </div>
+      <div class="card">
+        <div id="analytics-body"></div>
+      </div>
+    </section>
+
+    <!-- Section 4: Settings -->
+    <section class="settings-panel card admin-only">
+      <div class="section-header">
+        <h2 class="section-title">⚙️ 設定</h2>
+      </div>
+
+      <h3 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-3);color:var(--color-gray-700)">目標人数</h3>
+      <div class="settings-grid" style="margin-bottom:var(--space-6)">
+        <div class="goal-input-group">
+          <label>7月25日（第1回）</label>
+          <input type="number" id="goal-0725" class="form-input" min="1" max="999" style="width:120px;text-align:center;font-weight:700;color:var(--color-primary)">
+        </div>
+        <div class="goal-input-group">
+          <label>8月29日（第2回）</label>
+          <input type="number" id="goal-0829" class="form-input" min="1" max="999" style="width:120px;text-align:center;font-weight:700;color:var(--color-primary)">
+        </div>
+        <div class="goal-input-group">
+          <label>11月7日（第3回）</label>
+          <input type="number" id="goal-1107" class="form-input" min="1" max="999" style="width:120px;text-align:center;font-weight:700;color:var(--color-primary)">
+        </div>
+        <div class="goal-input-group">
+          <label>11月28日（第4回）</label>
+          <input type="number" id="goal-1128" class="form-input" min="1" max="999" style="width:120px;text-align:center;font-weight:700;color:var(--color-primary)">
+        </div>
+      </div>
+      <div class="goal-input-group" style="margin-top:var(--space-4)">
+        <label>🎯 新規来校者 全体目標</label>
+        <div style="display:flex;align-items:center;gap:var(--space-2)">
+          <input type="number" id="goal-new-visitor" class="form-input" min="1" max="9999" style="width:120px;text-align:center;font-weight:700;color:var(--color-primary)">
+          <span style="font-size:var(--text-sm);color:var(--color-gray-500)">人（複数回通算・重複なし）</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveGoals()" style="margin-top:var(--space-4);margin-bottom:var(--space-8)">目標人数を保存</button>
+
+      <h3 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-3);color:var(--color-gray-700)">パスワード変更</h3>
+      <div style="display:flex;gap:var(--space-3);align-items:flex-end;flex-wrap:wrap;margin-bottom:var(--space-8)">
+        <div class="form-group">
+          <label class="form-label">新しいパスワード（4文字以上）</label>
+          <input type="password" id="new-password" class="form-input" placeholder="新しいパスワード" style="width:220px">
+        </div>
+        <button class="btn btn-secondary" onclick="handleChangePassword()">パスワードを変更</button>
+      </div>
+
+      <!-- ===== データ公開 ===== -->
+      <h3 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-3);color:var(--color-gray-700)">📤 データ公開（生徒用ページへの反映）</h3>
+      <p style="font-size:var(--text-sm);color:var(--color-gray-500);margin-bottom:var(--space-4)">
+        CSVをアップロードしたら、このボタンで <code>data.json</code> を生成します。
+        ダウンロードしたファイルをGitHubリポジトリにアップロードすると、生徒用ページに反映されます。
+      </p>
+      <div style="display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;margin-bottom:var(--space-6)">
+        <button class="btn btn-primary" onclick="downloadPublishData()">📥 data.json をダウンロード</button>
+        <span style="font-size:var(--text-xs);color:var(--color-gray-400)">ダウンロード後、GitHubにアップロードしてください</span>
+      </div>
+
+      <details style="margin-bottom:var(--space-8)">
+        <summary style="font-size:var(--text-sm);font-weight:600;color:var(--color-gray-700);cursor:pointer;padding:var(--space-2) 0">
+          ⚡ GitHub 自動公開（設定するとボタン1つで反映できます）
+        </summary>
+        <div style="margin-top:var(--space-4);padding:var(--space-5);background:var(--color-gray-100);border-radius:var(--radius-md)">
+          <p style="font-size:var(--text-xs);color:var(--color-gray-500);margin-bottom:var(--space-4)">
+            GitHubの Personal Access Token（<code>Contents</code> の Read &amp; Write 権限）を設定してください。<br>
+            設定は <strong>このブラウザにのみ</strong> 保存されます。共有PCでは使用しないでください。
+          </p>
+          <div class="gh-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);margin-bottom:var(--space-3)">
+            <div class="form-group">
+              <label class="form-label">GitHubユーザー名 <span style="color:var(--color-error);font-size:var(--text-xs)">※必須</span></label>
+              <input type="text" id="gh-owner" class="form-input" placeholder="例: shigem630">
+            </div>
+            <div class="form-group">
+              <label class="form-label">リポジトリ名 <span style="color:var(--color-error);font-size:var(--text-xs)">※必須</span></label>
+              <input type="text" id="gh-repo" class="form-input" placeholder="例: umeko-open-school">
+            </div>
+          </div>
+          <div style="display:flex;gap:var(--space-3);align-items:flex-end;flex-wrap:wrap;margin-bottom:var(--space-4)">
+            <div class="form-group" style="flex:1;min-width:200px">
+              <label class="form-label">Personal Access Token</label>
+              <input type="password" id="gh-token" class="form-input" placeholder="ghp_xxxxxxxxxxxx">
+            </div>
+            <button class="btn btn-secondary" onclick="saveGitHubConfig()">設定を保存</button>
+          </div>
+          <button id="gh-publish-btn" class="btn btn-primary" onclick="publishToGitHub()">🚀 GitHubに公開</button>
+        </div>
+      </details>
+
+      <h3 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-3);color:var(--color-gray-700)">データ管理</h3>
+      <button class="btn btn-danger" onclick="handleClearData()">⚠️ すべてのデータをリセット</button>
+      <p style="font-size:var(--text-xs);color:var(--color-gray-400);margin-top:var(--space-2)">
+        アップロードしたCSVデータとメモをすべて削除します。目標人数・パスワードは維持されます。
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="dashboard-footer">
+    梅光学院中学校・高等学校 © 2026 ｜ オープンスクール申込管理ダッシュボード（教員用）
+  </footer>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/analytics.js"></script>
+<script src="assets/js/storage.js"></script>
+<script src="assets/js/csv-parser.js"></script>
+<script src="assets/js/data-processor.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/annotations.js"></script>
+<script src="assets/js/schools-geo.js"></script>
+<script src="assets/js/schools-master.js"></script>
+<script src="assets/js/schools-master-elm.js"></script>
+<script src="assets/js/schools-area.js"></script>
+<script src="assets/js/city-boundaries.js"></script>
+<script src="assets/js/map.js"></script>
+<script src="assets/js/exam.js"></script>
+<script src="assets/js/post-survey.js"></script>
+<script src="assets/js/student-lock.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/publish.js"></script>
+
+<script>
+window.IS_TEACHER = true;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const ok = await initAuth();
+  if (!ok) return;
+
+  // 閲覧用パスワードの場合は、編集系の欄を非表示にする
+  document.body.classList.toggle('view-only', !window.IS_ADMIN);
+  if (!window.IS_ADMIN) document.getElementById('header-role-badge').textContent = '👀 閲覧専用';
+  document.getElementById('main-content').style.display = 'block';
+
+  // アクセス解析：管理者の端末は数えない（この端末で生徒ページを見ても数えない）。閲覧用（教職員）は数える
+  if (window.IS_ADMIN) markAnalyticsSelf();
+  else trackPageView('teacher', 'staff');
+
+  // 複数PC対応: 開いたときにGitHubの最新公開データを取り込む（別PCの更新も反映）
+  const synced = await syncFromGitHubIfNewer();
+  if (synced) showToast('GitHubから最新の公開データを読み込みました。', 'success');
+
+  // 共有された入試データ（暗号化）を復号。管理者PCで入試CSVを読み込んでいる場合はそちらを優先
+  await loadSharedExamRecords();
+
+  // 表示年度（同じタブ内では前回の選択を引き継ぐ）
+  let savedYear = null;
+  try { savedYear = parseInt(sessionStorage.getItem('umeko_year'), 10); } catch (_) {}
+  if (savedYear && EVENTS_BY_YEAR[savedYear]) setActiveYear(savedYear);
+  syncExamViewToYear(ACTIVE_YEAR);
+  renderYearSwitch();
+
+  // 以降の読込・設定・公開の準備は管理者のみ
+  if (!window.IS_ADMIN) {
+    renderProgressCards();
+    initEventTabs();
+    renderSchoolTotals('jhs');
+    renderSchoolMap('jhs');
+    renderExamSection();
+    return;
+  }
+
+  // データ管理欄（表示中の年度の回から作る）
+  renderUploadPanel(onSlotUploaded);
+
+  // Render
+  renderProgressCards();
+  renderSettingsPanel();
+  updateGoalBadges();
+  initEventTabs();
+  renderSchoolTotals('jhs');
+  renderSchoolMap('jhs');
+  setupExamUpload();
+  renderExamSection();
+  initPublishUI();
+  renderAnalyticsPanel();
+});
+
+// CSVを読み込んだあとの再表示
+function onSlotUploaded(key) {
+  renderProgressCards();
+  renderEventPanel(key && EVENTS.some(e => e.key === key) ? key : currentEventKey);
+  updateGoalBadges();
+  renderSchoolTotals();
+  renderSchoolMap();
+  renderExamSection();
+}
+
+// ===== 表示年度の切り替え =====
+function renderYearSwitch() {
+  const el = document.getElementById('year-switch');
+  if (!el) return;
+  const years = Object.keys(EVENTS_BY_YEAR).map(Number).sort((a, b) => b - a);
+  const past = isPastYear();
+  const est = YEAR_META[ACTIVE_YEAR] && YEAR_META[ACTIVE_YEAR].datesEstimated;
+  el.classList.toggle('is-past', past);
+  el.innerHTML = `
+    <span class="year-switch-label">表示年度</span>
+    ${years.map(y => `<button class="year-btn${y === ACTIVE_YEAR ? ' active' : ''}" onclick="switchYear(${y})">${y}年度${y === CURRENT_YEAR ? '（今年度）' : ''}</button>`).join('')}
+    ${past ? `<span class="year-switch-note">過去の年度を表示しています（申込状況・回ごとのグラフ・学校別・地図）。目標人数とペースは表示しません。${est ? '開催日はBLENDの申込締切から推定しています。' : ''}${_sharedExamStatus === 'nokey' || _sharedExamStatus === 'fail' ? '<br>この端末でデータが表示されない場合は、下の「入試結果の分析」欄で閲覧用パスワードを入力してください。' : ''}</span>` : ''}`;
+  const title = document.getElementById('summary-title');
+  if (title) title.textContent = `申込状況サマリー（${ACTIVE_YEAR}年度）`;
+}
+
+// 共有データを復号したあとなどに、画面全体を描き直す
+function refreshAllViews() {
+  renderYearSwitch();
+  if (window.IS_ADMIN) renderUploadPanel(onSlotUploaded);
+  renderProgressCards();
+  initEventTabs();
+  renderSchoolTotals();
+  renderSchoolMap();
+  renderExamSection();
+}
+
+function switchYear(year) {
+  if (year === ACTIVE_YEAR || !setActiveYear(year)) return;
+  try { sessionStorage.setItem('umeko_year', String(year)); } catch (_) {}
+  renderYearSwitch();
+  if (window.IS_ADMIN) renderUploadPanel(onSlotUploaded);
+  renderProgressCards();
+  initEventTabs();
+  renderSchoolTotals();
+  renderSchoolMap();
+  syncExamViewToYear(year);
+  renderExamSection();
+}
+
+function updateGoalBadges() {
+  const config = getConfig();
+  EVENTS_BY_YEAR[CURRENT_YEAR].forEach(e => {
+    const badge = document.getElementById(`goal-badge-${e.key}`);
+    if (badge) badge.textContent = `目標${config.goals[e.key] || e.defaultGoal}人`;
+  });
+}
+
+// Phase 6-4: empty card → scroll to upload panel
+function handleCardClick(key) {
+  const rows = getEventRows(key);
+  if (rows.length === 0) {
+    if (!window.IS_ADMIN) return;
+    const uploadPanel = document.querySelector('.upload-panel');
+    if (uploadPanel) {
+      uploadPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      uploadPanel.style.outline = '3px solid var(--color-primary)';
+      uploadPanel.style.outlineOffset = '2px';
+      setTimeout(() => { uploadPanel.style.outline = ''; uploadPanel.style.outlineOffset = ''; }, 1600);
+    }
+  } else {
+    switchEvent(key);
+  }
+}
+
+function handleChangePassword() {
+  const pw = document.getElementById('new-password').value;
+  changePassword(pw).then(ok => {
+    if (ok) document.getElementById('new-password').value = '';
+  });
+}
+
+function handleClearData() {
+  if (!requireAdmin()) return;
+  if (!confirm('すべてのCSVデータとメモをリセットします。\nこの操作は元に戻せません。よろしいですか？')) return;
+  clearAllData();
+  showToast('データをリセットしました。', 'success');
+  renderProgressCards();
+  document.querySelectorAll('.upload-zone').forEach(z => {
+    z.classList.remove('loaded', 'error');
+    const label = z.querySelector('.upload-zone-label');
+    if (label) label.textContent = 'クリックまたはドラッグ&ドロップ';
+  });
+  renderEventPanel(currentEventKey);
+}
+
+// Annotation form (teacher only — Phase 5-3)
+function showAnnotationForm() {
+  if (!window.IS_ADMIN) return;
+  const form = document.getElementById('annotation-form');
+  if (form) { form.classList.add('open'); document.getElementById('anno-date').value = new Date().toISOString().slice(0,10); }
+}
+function hideAnnotationForm() {
+  const form = document.getElementById('annotation-form');
+  if (form) form.classList.remove('open');
+}
+function submitAnnotation() {
+  if (!requireAdmin()) return;
+  const date = document.getElementById('anno-date').value;
+  const text = document.getElementById('anno-text').value.trim();
+  const type = document.getElementById('anno-type').value;
+  if (!date || !text) { showToast('日付とメモ内容を入力してください。', 'error'); return; }
+  addAnnotation(currentEventKey, { date, text, type });
+  hideAnnotationForm();
+  document.getElementById('anno-text').value = '';
+  renderAnnotationList(currentEventKey, `anno-list-${currentEventKey}`);
+  const rows = getEventRows(currentEventKey);
+  const anns = getEventAnnotations(currentEventKey);
+  buildTrendChart(`trend-${currentEventKey}`, rows, anns);
+  showToast('メモを追加しました。', 'success');
+}
+</script>
+</body>
+</html>

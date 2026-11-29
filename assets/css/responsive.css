@@ -1,0 +1,128 @@
+/* ===== TABLET (< 1024px) ===== */
+@media (max-width: 1024px) {
+  .progress-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .chart-row-2col {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* 分割チャートのヘッダー: タブレットでは縦積みなので上マージン追加 */
+  .split-type-header + .split-type-header {
+    margin-top: var(--space-4);
+  }
+}
+
+/* ===== MOBILE (< 768px) ===== */
+@media (max-width: 768px) {
+  .dashboard-main {
+    padding: var(--space-4);
+  }
+
+  .header-subtitle { display: none; }
+
+  .header-inner { padding: 0 var(--space-4); gap: var(--space-2); }
+
+  /* ヘッダーが横にはみ出さないよう、学校名を縮め、印刷ボタンはスマホでは非表示 */
+  .header-brand { flex-shrink: 1; min-width: 0; gap: var(--space-2); }
+  .header-title { min-width: 0; }
+  .header-school { font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-actions { flex-shrink: 0; gap: var(--space-1); }
+  .header-actions .btn, .header-badge { white-space: nowrap; }
+  .header-actions .btn-print { display: none; }
+
+  /* 設定欄の入力欄（固定幅・2列）を画面幅に収める */
+  .settings-panel .form-input { max-width: 100%; }
+  .settings-panel .form-group { min-width: 0; max-width: 100%; }
+  .settings-panel .gh-grid { grid-template-columns: 1fr !important; }
+
+  .event-tab-section { padding: var(--space-4); }
+
+  .card { padding: var(--space-4); }
+
+  /* Event tabs → dropdown on mobile */
+  .event-tab-nav-desktop { display: none; }
+  .event-select-dropdown { display: block; }
+
+  .upload-files-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Phase 6-3: touch targets — minimum 36px on mobile */
+  .btn-sm {
+    min-height: 36px;
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+/* ===== SMALL MOBILE (< 480px) ===== */
+@media (max-width: 480px) {
+  .progress-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .progress-current { font-size: var(--text-3xl); }
+  .progress-goal { font-size: var(--text-xl); }
+
+  .section-title { font-size: var(--text-base); }
+
+  .header-logo { width: 30px; height: 30px; }
+  .header-badge { padding: 2px var(--space-2); }
+
+  .tab-btn {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .chart-toolbar { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+
+  .annotation-form-row { flex-direction: column; }
+  .annotation-form-row .btn { width: 100%; }
+
+  .annotation-item { flex-wrap: wrap; }
+
+  /* Login overlay on very small screens */
+  .login-modal {
+    padding: var(--space-8) var(--space-6);
+  }
+}
+
+/* ===== PRINT (Phase 9-7: only hide chrome, not chart content) ===== */
+@media print {
+  /* Hide navigation and controls */
+  .dashboard-header,
+  .event-tab-nav-desktop,
+  .event-select-dropdown,
+  .phase-tab-nav,
+  .upload-panel,
+  .settings-panel,
+  .annotation-form,
+  .annotation-actions,
+  .chart-toolbar .btn,
+  .btn-ghost,
+  .btn-secondary,
+  .btn-danger,
+  .header-actions,
+  .dashboard-footer,
+  #toast-container {
+    display: none !important;
+  }
+
+  body { background: white; }
+
+  .dashboard-main { padding: 0; max-width: 100%; }
+  .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+  .progress-grid { grid-template-columns: repeat(4, 1fr); }
+  .chart-row-2col { grid-template-columns: 1fr 1fr; }
+  .school-tables-2col { grid-template-columns: 1fr 1fr; }
+
+  /* Make charts visible in print */
+  .phase-panel { display: block !important; }
+  canvas { max-width: 100%; }
+}
