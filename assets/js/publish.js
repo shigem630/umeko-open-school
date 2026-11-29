@@ -232,21 +232,22 @@ async function publishToGitHub() {
   };
 
   try {
-    // ファイルが既に存在する場合は SHA が必要
-    let sha = null;
-    const getRes = await fetch(`${apiBase}/contents/${filePath}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (getRes.ok) sha = (await getRes.json()).sha;
-
-    const body = {
-      message: `データ更新 ${new Date().toLocaleDateString('ja-JP')}`,
-      content,
-      branch,
-      ...(sha ? { sha } : {})
+    // ファイルが既に存在する場合は今の版（SHA）が必要。ブラウザが1分ほど古い応答を使い回すと
+    // 続けて公開したときに「does not match」で失敗するため、毎回取り直し、食い違ったら1回だけやり直す
+    const putOnce = async () => {
+      let sha = null;
+      const getRes = await fetch(`${apiBase}/contents/${filePath}?ref=${encodeURIComponent(branch)}&_=${Date.now()}`, { headers, cache: 'no-store' });
+      if (getRes.ok) sha = (await getRes.json()).sha;
+      const body = {
+        message: `データ更新 ${new Date().toLocaleDateString('ja-JP')}`,
+        content,
+        branch,
+        ...(sha ? { sha } : {})
+      };
+      return fetch(`${apiBase}/contents/${filePath}`, { method: 'PUT', headers, body: JSON.stringify(body) });
     };
-
-    const putRes = await fetch(`${apiBase}/contents/${filePath}`, {
-      method: 'PUT', headers, body: JSON.stringify(body)
-    });
+    let putRes = await putOnce();
+    if (putRes.status === 409) putRes = await putOnce();
 
     if (putRes.ok) {
       // このPCが公開した内容を「同期済み」として記録し、次回開いたとき自分の公開を再取込しないようにする
